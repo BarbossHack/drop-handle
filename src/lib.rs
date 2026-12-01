@@ -23,7 +23,7 @@
 
 use std::{ops::Deref, sync::Arc};
 use tokio::task::{AbortHandle, JoinHandle};
-use tracing::{debug, trace};
+use tracing::debug;
 
 #[cfg(test)]
 mod tests;
@@ -51,9 +51,12 @@ mod tests;
 /// }
 /// ```
 #[derive(Clone, Debug)]
-pub struct DropHandle(Arc<AbortHandle>);
+pub struct DropHandle(Arc<DropHandleInner>);
 
-impl Deref for DropHandle {
+#[derive(Debug)]
+struct DropHandleInner(AbortHandle);
+
+impl Deref for DropHandleInner {
     type Target = AbortHandle;
 
     fn deref(&self) -> &AbortHandle {
@@ -61,27 +64,30 @@ impl Deref for DropHandle {
     }
 }
 
+impl Drop for DropHandleInner {
+    fn drop(&mut self) {
+        debug!("drop final DropHandle: abort task {:?}", self.0.id());
+        self.0.abort();
+    }
+}
+
+impl Deref for DropHandle {
+    type Target = AbortHandle;
+
+    fn deref(&self) -> &AbortHandle {
+        &self.0.0
+    }
+}
+
 impl From<AbortHandle> for DropHandle {
     fn from(value: AbortHandle) -> Self {
         debug!("create DropHandle for task {:?}", value.id());
-        Self(Arc::new(value))
+        Self(Arc::new(DropHandleInner(value)))
     }
 }
 
 impl<T> From<JoinHandle<T>> for DropHandle {
     fn from(value: JoinHandle<T>) -> Self {
         value.abort_handle().into()
-    }
-}
-
-/// When the last `DropHandle` is dropped, the task will be aborted.
-impl Drop for DropHandle {
-    fn drop(&mut self) {
-        let drop_counter = Arc::strong_count(&self.0);
-        trace!("DropHandle counter: {}", drop_counter);
-        if drop_counter <= 1 {
-            debug!("drop DropHandle: abort task {:?}", self.0.id());
-            self.abort();
-        }
     }
 }
