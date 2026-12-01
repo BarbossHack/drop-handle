@@ -1,3 +1,8 @@
+## [1.0.1] - 2026-12-01
+
+### 🚜 Refactor
+
+- Use on Drop Inner instead of counting Arc references
 ## [1.0.0] - 2026-02-23
 
 ### 🚀 Features

@@ -10,7 +10,7 @@ name = "drop-handle"
 readme = "README.md"
 repository = "https://github.com/BarbossHack/drop-handle"
 rust-version = "1.85.1"
-version = "1.0.0"
+version = "1.0.1"
 
 [dependencies]
 tokio = { version = "1.54.1", features = ["rt"] }
